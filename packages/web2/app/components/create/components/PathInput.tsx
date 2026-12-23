@@ -11,6 +11,7 @@ import {
 } from "@mittwald/flow-remote-react-components";
 import { extractPathFromUrl, prependPathWithSlash } from "../helpers.ts";
 import { FormValues } from "../types.ts";
+import { isPath } from "../../../lib/path.ts";
 import { useForm, useFormContext, useWatch } from "react-hook-form";
 
 interface Props {
@@ -46,9 +47,8 @@ export const PathInput: FC<Props> = (props) => {
           rules={{
             required: "Bitte gib einen Pfad an, der mit / beginnt",
             validate: {
-              startsWithSlash: (path) =>
-                path.startsWith("/") ||
-                "Bitte gib einen Pfad an, der mit / beginnt",
+              isPath: (path) =>
+                isPath(path) || "Bitte gib einen Pfad an, der mit / beginnt",
               isUnique: (path) =>
                 !watchedPaths.includes(path) ||
                 "Der Pfad ist bereits eingetragen",

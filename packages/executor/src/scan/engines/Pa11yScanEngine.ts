@@ -9,8 +9,7 @@ import pa11y, { Pa11yIssue, Pa11yOptions, Pa11yResults } from "pa11y";
 import { PageResult, ScanEngine, ScanResults } from "./ScanEngine.js";
 import { logger } from "../../logger.js";
 import { Lighthouse } from "../Lighthouse.js";
-import { pa11yLogger, puppeteerLaunchOptions } from "../helpers.js";
-import puppeteer from "puppeteer";
+import { launchBrowser, pa11yLogger } from "../helpers.js";
 
 const log = logger.child({ module: "Pa11yScanEngine" });
 
@@ -69,12 +68,9 @@ export class Pa11yScanEngine implements ScanEngine, ScanResults {
   protected async executePa11yForURL(
     url: string,
   ): Promise<URLExecutionResults> {
-    let browser;
+    const { browser, proxy } = await launchBrowser();
     let page;
     try {
-      browser = await puppeteer.launch({
-        ...puppeteerLaunchOptions,
-      });
       page = await browser.newPage();
 
       const pa11yResults = await pa11y(url, {
@@ -86,10 +82,10 @@ export class Pa11yScanEngine implements ScanEngine, ScanResults {
 
       return this.convertPallyResults(pa11yResults);
     } catch (e) {
-      throw e;
+      throw proxy.restoreChromeError(e);
     } finally {
       await page?.close();
-      await browser?.close();
+      await browser.close();
     }
   }
 

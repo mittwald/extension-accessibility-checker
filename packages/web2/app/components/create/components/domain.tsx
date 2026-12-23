@@ -8,6 +8,7 @@ import { Field } from "@mittwald/flow-remote-react-components/react-hook-form";
 import { extractDomainFromUrl } from "../helpers.ts";
 import { useFormContext } from "react-hook-form";
 import { FormValues } from "../types.ts";
+import { isHostname } from "../../../lib/hostname.ts";
 
 export const Domain = ({
   helpText,
@@ -21,12 +22,9 @@ export const Domain = ({
     <Field
       name="domain"
       rules={{
-        pattern: {
-          value:
-            /^(((?!-))(xn--|_)?[a-z0-9-]{0,61}[a-z0-9]{1,1}\.)*(xn--)?([a-z0-9][a-z0-9-]{0,60}|[a-z0-9-]{1,30}\.[a-z]{2,})$/,
-          message:
-            "Bitte gib die Domain ohne Protokoll ein. Beispiel: www.example.com oder example.com",
-        },
+        validate: (domain) =>
+          isHostname(domain) ||
+          "Bitte gib die Domain ohne Protokoll ein. Beispiel: www.example.com oder example.com",
         required: "Die Domain ist erforderlich.",
       }}
     >

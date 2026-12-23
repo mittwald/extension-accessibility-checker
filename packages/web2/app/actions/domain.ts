@@ -9,6 +9,7 @@ import * as cheerio from "cheerio";
 import { BasicAcceptedElems, CheerioAPI } from "cheerio";
 import { AnyNode } from "domhandler";
 import { setResponseStatus } from "@tanstack/react-start/server";
+import { isPath } from "../lib/path.js";
 
 export const getDomains = createServerFn({
   method: "GET",
@@ -65,7 +66,7 @@ function extractLinks($: CheerioAPI, el: BasicAcceptedElems<AnyNode>) {
 }
 
 function resolveUrl(relative: string) {
-  if (relative.startsWith("/") && !relative.startsWith("/#")) {
+  if (isPath(relative) && !relative.startsWith("/#")) {
     return relative;
   }
   return null;
