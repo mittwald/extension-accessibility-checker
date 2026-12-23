@@ -4,6 +4,7 @@ import schema from "../../../lib/webhooks/schemas/instanceUpdated.js";
 import { assertContextType } from "../../../lib/webhooks/helpers.js";
 import { ContextModel } from "extension-a11y-checker-storage";
 import { assertValidSignature } from "../../../lib/webhooks/verifySignature.js";
+import { assertIntendedRequest } from "../../../lib/webhooks/assertIntendedRequest.js";
 import { logger } from "../../../logger.js";
 import {
   assertValidationSuccess,
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/api/webhooks/instance-updated")({
 
           const { data } = parseResult;
           assertContextType(data.context);
+          assertIntendedRequest(data);
 
           const update = await ContextModel.update(data.context.id);
           if (update.modifiedCount === 0) {

@@ -4,6 +4,7 @@ import { assertContextType } from "../../../lib/webhooks/helpers.js";
 import schema from "../../../lib/webhooks/schemas/instanceRemoved.js";
 import { ContextModel } from "extension-a11y-checker-storage";
 import { assertValidSignature } from "../../../lib/webhooks/verifySignature.js";
+import { assertIntendedRequest } from "../../../lib/webhooks/assertIntendedRequest.js";
 import { logger } from "../../../logger.js";
 import {
   assertValidationSuccess,
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/api/webhooks/instance-removed")({
 
           const { data } = parseResult;
           assertContextType(data.context);
+          assertIntendedRequest(data);
 
           await ContextModel.delete(data.context.id);
 
