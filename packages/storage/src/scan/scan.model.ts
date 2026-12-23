@@ -54,6 +54,10 @@ export class Page {
   }
 }
 
+// Without the slash, a path like "@example.com" would change the host
+const buildPageUrl = (domain: string, path: string) =>
+  `https://${domain}${path.startsWith("/") ? path : `/${path}`}`;
+
 @index({ status: 1, executionScheduledFor: 1 })
 @index(
   { completedAt: 1 },
@@ -173,7 +177,7 @@ export class Scan {
       scheduledBy: scheduler,
       executionScheduledFor: scheduledFor,
       pages: profile.paths.map(
-        (path) => new Page(`https://${profile.domain}${path}`),
+        (path) => new Page(buildPageUrl(profile.domain, path)),
       ),
     });
   }
@@ -211,7 +215,7 @@ export class Scan {
       throw new Error("Profile population failed ");
     }
     this.pages = profile.paths.map(
-      (path) => new Page(`https://${profile.domain}${path}`),
+      (path) => new Page(buildPageUrl(profile.domain, path)),
     );
     await this.save();
   }

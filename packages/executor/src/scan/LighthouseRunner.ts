@@ -1,6 +1,5 @@
 import { logger } from "../logger.js";
-import puppeteer from "puppeteer";
-import { puppeteerLaunchOptions } from "./helpers.js";
+import { launchBrowser } from "./helpers.js";
 import { Logger } from "pino";
 import lighthouse, { Flags } from "lighthouse";
 import * as process from "node:process";
@@ -42,7 +41,7 @@ const runLighthouseScan = async (
 
   log.debug("⛴️ Calculating LH Accessibility score");
 
-  const browser = await puppeteer.launch({ ...puppeteerLaunchOptions });
+  const { browser } = await launchBrowser();
   const { port } = new URL(browser.wsEndpoint());
 
   try {

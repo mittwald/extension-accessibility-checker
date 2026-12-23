@@ -13,6 +13,11 @@ import {
 } from "./middleware.js";
 import { validateCron } from "../lib/cron.ts";
 import { scheduleScan } from "./commons.js";
+import { isHostname } from "../lib/hostname.ts";
+import { isPath } from "../lib/path.ts";
+
+const domainSchema = z.string().refine(isHostname, "Not a valid domain name.");
+const pathsSchema = z.array(z.string().refine(isPath, "Not a valid path."));
 
 const cronExpressionSchema = z.string().superRefine((value, ctx) => {
   const validationResult = validateCron(value);
@@ -79,9 +84,9 @@ export const createProfile = createServerFn({ method: "POST" })
   .validator(
     z.object({
       contextId: z.string(),
-      domain: z.string(),
+      domain: domainSchema,
       name: z.string(),
-      paths: z.array(z.string()),
+      paths: pathsSchema,
     }),
   )
   .handler(async ({ data: { contextId, ...data } }) => {
@@ -99,7 +104,7 @@ export const updateProfilePaths = createServerFn({ method: "POST" })
   .validator(
     z.object({
       profileId: z.string(),
-      paths: z.array(z.string()),
+      paths: pathsSchema,
     }),
   )
   .handler(async ({ data: { profileId, paths } }) => {
@@ -140,12 +145,7 @@ export const updateProfileDomain = createServerFn({ method: "POST" })
     z.object({
       profileId: z.string(),
       updateName: z.boolean().optional(),
-      domain: z
-        .string()
-        .regex(
-          /^(((?!-))(xn--|_)?[a-z0-9-]{0,61}[a-z0-9]{1,1}\.)*(xn--)?([a-z0-9][a-z0-9-]{0,60}|[a-z0-9-]{1,30}\.[a-z]{2,})$/,
-          "Not a valid domain name.",
-        ),
+      domain: domainSchema,
     }),
   )
   .handler(async ({ data: { profileId, domain, updateName } }) => {
