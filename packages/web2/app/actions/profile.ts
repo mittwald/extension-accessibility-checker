@@ -31,9 +31,8 @@ const cronExpressionSchema = z.string().superRefine((value, ctx) => {
 
 export const getProfiles = createServerFn()
   .middleware([dbMiddleware, authenticateMiddleware])
-  .validator(z.string())
-  .handler(async ({ data: contextId }) => {
-    const data = await ScanProfileModel.findForContext(contextId);
+  .handler(async ({ context }) => {
+    const data = await ScanProfileModel.findForContext(context.contextId);
     if (data === null) {
       throw notFound();
     }

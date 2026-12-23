@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({
       return null;
     }
 
-    return getProfiles({ data: contextId });
+    return getProfiles();
   },
 });
 
