@@ -1,0 +1,2 @@
+export const MAX_PATHS_PER_PROFILE = 250;
+export const MAX_PROFILES_PER_CONTEXT = 500;

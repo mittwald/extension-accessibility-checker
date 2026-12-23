@@ -4,6 +4,7 @@ import { Action, Button } from "@mittwald/flow-remote-react-components";
 import { extractPathFromUrl } from "../create/helpers.ts";
 import { FC, useState } from "react";
 import { FormValues } from "../create/types.ts";
+import { MAX_PATHS_PER_PROFILE } from "../../lib/limits.ts";
 
 export interface GenerateError {
   error: Error;
@@ -38,7 +39,13 @@ export const GeneratePathsAction: FC<Props> = (props) => {
           ...values,
           ...pathsFromMenu.map((path) => extractPathFromUrl(path)),
         ];
-        form.setValue("paths", Array.from(new Set(paths)));
+        form.setValue(
+          "paths",
+          Array.from(new Set(paths)).slice(
+            0,
+            Math.max(values.length, MAX_PATHS_PER_PROFILE),
+          ),
+        );
         setGeneratedPaths(pathsFromMenu);
       }
       onSuccess();
