@@ -36,7 +36,6 @@
     "cron-parser": "^4.9.0",
     "cronstrue": "^3.2.0",
     "extension-a11y-checker-storage": "workspace:*",
-    "fast-xml-parser": "^5.10.1",
     "hyphen": "^1.14.1",
     "luxon": "^3.7.2",
     "mongodb": "^6.12.0",

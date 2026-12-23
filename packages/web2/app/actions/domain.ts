@@ -2,9 +2,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { authenticateMiddleware } from "./middleware.js";
 import { assertStatus, MittwaldAPIV2Client } from "@mittwald/api-client";
 import { z } from "zod";
-import { extractPathFromUrl } from "../components/create/helpers.js";
-import { XMLParser } from "fast-xml-parser";
-import axios from "axios";
 import * as cheerio from "cheerio";
 import { BasicAcceptedElems, CheerioAPI } from "cheerio";
 import { AnyNode } from "domhandler";
@@ -19,38 +16,6 @@ export const getDomains = createServerFn({
     const domains = await client.domain.ingressListIngresses({});
     assertStatus(domains, 200);
     return domains.data;
-  });
-
-export const getPathsFromSitemap = createServerFn({
-  method: "GET",
-})
-  .validator(z.string())
-  .handler(async ({ data: domain }) => {
-    if (!domain) return null;
-    try {
-      const response = await fetch(`https://${domain}/sitemap.xml`);
-      if (!response.ok) return null;
-      const text = await response.text();
-      const parser = new XMLParser();
-      const xml = parser.parse(text);
-
-      const countPathSegments = (url: string): number => {
-        const path = extractPathFromUrl(url);
-        return path.split("/").filter(Boolean).length;
-      };
-
-      const locations: string[] = xml.urlset.url
-        .map(({ loc }: { loc: string }) => loc)
-        .filter((url: string) => {
-          const segmentCount = countPathSegments(url);
-          return segmentCount <= 1;
-        });
-
-      return locations;
-    } catch (e) {
-      console.error(e);
-      return null;
-    }
   });
 
 function extractLinks($: CheerioAPI, el: BasicAcceptedElems<AnyNode>) {
@@ -74,12 +39,15 @@ function resolveUrl(relative: string) {
 export const getPathsFromMenu = createServerFn({
   method: "GET",
 })
+  .middleware([authenticateMiddleware])
   .validator(z.string())
   .handler(async ({ data: domain }) => {
     if (!domain) return null;
     try {
-      const response = await axios.get("https://" + domain);
-      const $ = cheerio.load(response.data);
+      const { fetchPublicPage } = await import(
+        "../lib/fetchPublicPage.server.js"
+      );
+      const $ = cheerio.load(await fetchPublicPage(domain));
 
       const navLinks: string[] = [];
 
@@ -107,9 +75,12 @@ export const getPathsFromMenu = createServerFn({
 
       return navLinks;
     } catch (error: unknown) {
+      // The message may reveal details about the network, keep it on the server
+      console.error(
+        "getPathsFromMenu failed",
+        error instanceof Error ? error.message : error,
+      );
       setResponseStatus(412);
-      if (error instanceof Error) {
-        throw new Error(error?.message ?? "Error reading paths from menu");
-      }
+      throw new Error("Error reading paths from menu");
     }
   });
