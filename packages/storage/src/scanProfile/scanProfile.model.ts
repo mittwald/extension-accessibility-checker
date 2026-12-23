@@ -7,6 +7,8 @@ import { getModel } from "../lib/mongoose.js";
 import { ReturnModelType } from "@typegoose/typegoose/lib/types";
 import { Scan, ScanModel } from "../scan/scan.model.js";
 
+const SCAN_CLAIM_MS = 5_000;
+
 @modelOptions({ schemaOptions: { _id: false } })
 class CronSchedule {
   @prop({ required: true })
@@ -71,6 +73,9 @@ export class ScanProfile {
   @prop({ default: Date.now })
   public updatedAt!: Date;
 
+  @prop()
+  public scanStartClaimedAt?: Date;
+
   @prop({
     ref: () => "Scan",
     foreignField: "profile",
@@ -97,6 +102,28 @@ export class ScanProfile {
   ) {
     await ScanModel.deleteMany({ profile: profileId });
     await ScanProfileModel.findByIdAndDelete(profileId);
+  }
+
+  /**
+   * Atomically claims the start of a scan, so that of multiple simultaneous
+   * requests only one gets to create a scan.
+   */
+  public static async claimScanStart(
+    this: ReturnModelType<typeof ScanProfile>,
+    profileId: ObjectId | string,
+  ): Promise<boolean> {
+    const now = Date.now();
+    const result = await this.updateOne(
+      {
+        _id: profileId,
+        $or: [
+          { scanStartClaimedAt: { $exists: false } },
+          { scanStartClaimedAt: { $lte: new Date(now - SCAN_CLAIM_MS) } },
+        ],
+      },
+      { $set: { scanStartClaimedAt: new Date(now) } },
+    );
+    return result.modifiedCount === 1;
   }
 
   public static async findForContext(

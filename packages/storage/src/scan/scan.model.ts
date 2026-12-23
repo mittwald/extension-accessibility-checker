@@ -135,6 +135,21 @@ export class Scan {
     ).exec();
   }
 
+  /** Whether a scan is running or waiting, not counting future cron scans. */
+  public static async hasDueScan(
+    this: ReturnModelType<typeof Scan>,
+    profileId: string | ObjectId,
+  ): Promise<boolean> {
+    const scan = await this.exists({
+      profile: profileId,
+      $or: [
+        { status: "running" },
+        { status: "queued", executionScheduledFor: { $lte: new Date() } },
+      ],
+    });
+    return scan !== null;
+  }
+
   public static async lastScanOfProfile(
     this: ReturnModelType<typeof Scan>,
     profileId: string,

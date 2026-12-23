@@ -14,6 +14,9 @@ import puppeteer from "puppeteer";
 
 const log = logger.child({ module: "Pa11yScanEngine" });
 
+// Checked between the pages, each page has its own timeouts
+const SCAN_TIMEOUT_MS = 2 * 60 * 60 * 1000;
+
 type URLExecutionResults = {
   issues: Issue[];
   page: Required<Pick<Page, "title" | "issues">>;
@@ -40,7 +43,11 @@ export class Pa11yScanEngine implements ScanEngine, ScanResults {
 
   public async executeScan(): Promise<ScanResults> {
     try {
+      const deadline = Date.now() + SCAN_TIMEOUT_MS;
       for (const [index, page] of this.scan.pages.entries()) {
+        if (Date.now() > deadline) {
+          throw new Error("Scan timeout exceeded");
+        }
         await this.runPageScan(page);
         await this.scan.updateScannedPages(index + 1);
       }

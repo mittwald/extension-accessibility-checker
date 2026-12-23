@@ -12,6 +12,7 @@ import {
 import { extractPathFromUrl, prependPathWithSlash } from "../helpers.ts";
 import { FormValues } from "../types.ts";
 import { useForm, useFormContext, useWatch } from "react-hook-form";
+import { MAX_PATHS_PER_PROFILE } from "../../../lib/limits.ts";
 
 interface Props {
   onSubmit: (path: string) => void;
@@ -52,6 +53,9 @@ export const PathInput: FC<Props> = (props) => {
               isUnique: (path) =>
                 !watchedPaths.includes(path) ||
                 "Der Pfad ist bereits eingetragen",
+              isWithinLimit: () =>
+                watchedPaths.length < MAX_PATHS_PER_PROFILE ||
+                `Es sind höchstens ${MAX_PATHS_PER_PROFILE} Pfade möglich`,
             },
           }}
         >

@@ -12,6 +12,10 @@ import {
   profileIdAuthorizeMiddleware,
 } from "./middleware.js";
 import { validateCron } from "../lib/cron.ts";
+import {
+  MAX_PATHS_PER_PROFILE,
+  MAX_PROFILES_PER_CONTEXT,
+} from "../lib/limits.ts";
 import { scheduleScan } from "./commons.js";
 
 const cronExpressionSchema = z.string().superRefine((value, ctx) => {
@@ -85,6 +89,16 @@ export const createProfile = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data: { contextId, ...data } }) => {
+    if (data.paths.length > MAX_PATHS_PER_PROFILE) {
+      throw new Error("Too many paths");
+    }
+    const profileCount = await ScanProfileModel.countDocuments({
+      context: contextId,
+    });
+    if (profileCount >= MAX_PROFILES_PER_CONTEXT) {
+      throw new Error("Too many profiles");
+    }
+
     const profile = await ScanProfileModel.create({
       _id: new ObjectId(),
       context: contextId,
@@ -103,6 +117,14 @@ export const updateProfilePaths = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data: { profileId, paths } }) => {
+    if (paths.length > MAX_PATHS_PER_PROFILE) {
+      // Profiles from before the limit can keep, but not extend their paths
+      const current = await ScanProfileModel.findById(profileId);
+      if (!current || paths.length > current.paths.length) {
+        throw new Error("Too many paths");
+      }
+    }
+
     const profile = await ScanProfileModel.findOneAndUpdate(
       { _id: profileId },
       { $set: { paths } },
